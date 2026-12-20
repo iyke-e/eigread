@@ -1,0 +1,129 @@
+name: Build & Publish eigRead Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.2.0)"
+        required: true
+        default: "v0.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download Sherpa-ONNX v1.13.8 Android AAR
+        run: |
+          mkdir -p mobile-android/app/libs
+          curl -fSL -o mobile-android/app/libs/sherpa-onnx.aar \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Run Android JUnit tests & build release APK
+        working-directory: mobile-android
+        run: gradle testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Prepare release APK asset
+        run: |
+          cp mobile-android/app/build/outputs/apk/release/app-release.apk eigRead-android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eigread-android-apk
+          path: eigRead-android.apk
+
+  build-windows:
+    name: Build Windows Installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pyinstaller
+
+      - name: Run backend unit tests
+        run: python -m unittest discover -s backend/tests -t backend -v
+
+      - name: Bundle standalone eigread-backend.exe
+        working-directory: backend
+        run: |
+          pyinstaller --noconfirm --clean --onedir --noconsole `
+            --name eigread-backend `
+            --collect-all rapidocr `
+            --collect-all kokoro_onnx `
+            --collect-all onnxruntime `
+            --collect-all espeakng_loader `
+            --collect-all phonemizer `
+            --collect-all sounddevice `
+            run_server.py
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install desktop dependencies & build Windows NSIS installer
+        working-directory: desktop
+        run: |
+          npm install
+          npm run dist:win
+
+      - name: Upload Windows Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eigread-windows-installer
+          path: desktop/release/eigRead-Setup-Windows.exe
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: eigread-android-apk
+          path: release-assets
+
+      - name: Download Windows Installer
+        uses: actions/download-artifact@v4
+        with:
+          name: eigread-windows-installer
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: "eigRead ${{ inputs.tag || github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            release-assets/eigRead-Setup-Windows.exe
+            release-assets/eigRead-android.apk
