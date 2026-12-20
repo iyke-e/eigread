@@ -1,0 +1,25 @@
+# Python / Backend
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Desktop / Electron / Vite
+desktop/node_modules/
+desktop/dist/
+desktop/dist-electron/
+
+# Android / Gradle
+mobile-android/.gradle/
+mobile-android/build/
+mobile-android/app/build/
+mobile-android/local.properties
+mobile-android/app/libs/*.aar
+mobile-android/app/libs/*.jar
+mobile-android/.tmp-*
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+*.log
+*.part
