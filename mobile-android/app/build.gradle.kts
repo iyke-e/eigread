@@ -21,9 +21,27 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("EIGREAD_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("EIGREAD_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("EIGREAD_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("EIGREAD_KEY_PASSWORD") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            val relSigning = signingConfigs.getByName("release")
+            signingConfig = if (relSigning.storeFile != null) {
+                relSigning
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

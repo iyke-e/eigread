@@ -1,7 +1,7 @@
 {
   "name": "eigread-desktop",
   "productName": "eigRead",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "description": "eigRead — Context-Aware AI Vision Screen Reader with Natural Local Voice",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -9,7 +9,44 @@
     "dev:vite": "vite",
     "dev:electron": "wait-on http://localhost:5173 && tsc -p tsconfig.electron.json && electron .",
     "build": "vite build && tsc -p tsconfig.electron.json",
+    "dist:win": "npm run build && electron-builder --win nsis --publish never",
     "start": "electron ."
+  },
+  "build": {
+    "appId": "com.eigread.desktop",
+    "productName": "eigRead",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/eigread-backend",
+        "to": "backend",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/eigread.ico",
+      "artifactName": "eigRead-Setup-Windows.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "eigRead"
+    }
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
@@ -23,6 +60,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
     "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "wait-on": "^8.0.1"
