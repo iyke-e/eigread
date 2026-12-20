@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">eigRead</string>
+    <string name="accessibility_service_label">eigRead Smart Auto-Scroll</string>
+    <string name="accessibility_service_description">Allows eigRead to gently auto-scroll the active book, chat, email, or article while narrating it offline.</string>
+</resources>

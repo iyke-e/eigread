@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.EigRead" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0B0C14</item>
+        <item name="android:navigationBarColor">#0B0C14</item>
+    </style>
+</resources>
