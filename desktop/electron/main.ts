@@ -36,12 +36,24 @@ function getAssetPath(filename: string): string {
   return path.join(__dirname, "..", "assets", filename);
 }
 
-function resolvePythonExecutable(backendDir: string): string {
-  const venvPy = path.join(backendDir, ".venv", "Scripts", "python.exe");
-  if (fs.existsSync(venvPy)) {
-    return venvPy;
+function resolveBackendLaunch(): { command: string; args: string[]; cwd: string } {
+  // Packaged Windows installer bundles standalone PyInstaller backend under resources/backend/
+  if (app.isPackaged) {
+    const bundledDir = path.join(process.resourcesPath, "backend");
+    const bundledExe = path.join(bundledDir, "eigread-backend.exe");
+    if (fs.existsSync(bundledExe)) {
+      return { command: bundledExe, args: [], cwd: bundledDir };
+    }
   }
-  return "python";
+
+  const backendDir = path.resolve(__dirname, "..", "..", "backend");
+  const venvPy = path.join(backendDir, ".venv", "Scripts", "python.exe");
+  const pythonBin = fs.existsSync(venvPy) ? venvPy : "python";
+  return {
+    command: pythonBin,
+    args: ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8765"],
+    cwd: backendDir,
+  };
 }
 
 async function ensureOllamaRunning(): Promise<void> {
@@ -95,18 +107,12 @@ async function ensureBackendRunning(): Promise<void> {
       return;
     }
 
-    const backendDir = path.resolve(__dirname, "..", "..", "backend");
-    const pythonBin = resolvePythonExecutable(backendDir);
-
-    const proc = spawn(
-      pythonBin,
-      ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8765"],
-      {
-        cwd: backendDir,
-        stdio: "pipe",
-        windowsHide: true,
-      }
-    );
+    const launch = resolveBackendLaunch();
+    const proc = spawn(launch.command, launch.args, {
+      cwd: launch.cwd,
+      stdio: "pipe",
+      windowsHide: true,
+    });
     backendProc = proc;
 
     proc.stderr?.on("data", (chunk) => {

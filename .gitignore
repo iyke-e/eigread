@@ -8,6 +8,10 @@ backend/.venv/
 desktop/node_modules/
 desktop/dist/
 desktop/dist-electron/
+desktop/release/
+backend/dist/
+backend/build/
+backend/*.spec
 
 # Android / Gradle
 mobile-android/.gradle/
